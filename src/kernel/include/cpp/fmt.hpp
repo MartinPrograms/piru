@@ -12,6 +12,9 @@
 #include "stream.hpp"
 
 namespace piru {
+    template<typename T>
+    struct CustomFmt;
+
     class fmt {
     public:
         using out_stream = stream::ostream<char>;
@@ -128,6 +131,8 @@ namespace piru {
                 writeDouble(out, static_cast<double>(value));
             } else if constexpr (std::is_pointer_v<T>) {
                 writePointer(out, value);
+            } else if constexpr (requires { CustomFmt<T>::Format(out, value); }) {
+                CustomFmt<T>::Format(out, value);
             } else {
                 writeType(out, value);
             }

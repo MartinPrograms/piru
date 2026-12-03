@@ -16,6 +16,7 @@ FetchContent_Declare(
         freestanding_meta
         GIT_REPOSITORY https://github.com/MartinPrograms/freestanding_meta.git
         GIT_TAG master
+        EXCLUDE_FROM_ALL  # its example/ is a hosted program (printf), not buildable freestanding
 )
 
 FetchContent_MakeAvailable(flanterm freestanding_meta)
