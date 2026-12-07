@@ -102,14 +102,14 @@ namespace piru::subsystems {
 
 namespace piru {
     template<>
-    struct CustomFmt<subsystems::pci::bdf> {
+    struct Formatter<subsystems::pci::bdf> {
         static void Format(fmt::out_stream out, const subsystems::pci::bdf& value) {
             value.Hex(out);
         }
     };
 
     template<>
-    struct CustomFmt<subsystems::pci::pci_function> {
+    struct Formatter<subsystems::pci::pci_function> {
         static void Format(fmt::out_stream out, const subsystems::pci::pci_function& value) {
 
         }

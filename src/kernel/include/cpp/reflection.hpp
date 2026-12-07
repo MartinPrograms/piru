@@ -49,8 +49,12 @@ namespace piru::reflection {
 
     template<typename T>
     constexpr piru::string_view NameOf() {
-        constexpr auto name= std::meta::identifier_of(^^T);
-        return {name.data(), name.size()};
+        if constexpr (std::meta::has_identifier(^^T)) {
+            constexpr auto name= std::meta::identifier_of(^^T);
+            return {name.data(), name.size()};
+        } else {
+            return {""};
+        }
     }
 }
 

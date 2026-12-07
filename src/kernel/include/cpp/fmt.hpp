@@ -13,41 +13,50 @@
 
 namespace piru {
     template<typename T>
-    struct CustomFmt;
+    struct Formatter;
 
     class fmt {
     public:
         using out_stream = stream::ostream<char>;
 
+        template <typename T, template <typename...> class Template>
+        struct is_specialization_of : std::false_type {};
+
+        template <template <typename...> class Template, typename... Args>
+        struct is_specialization_of<Template<Args...>, Template> : std::true_type {};
+
     private:
         static void writeString(out_stream out, string_view value);
         static void writeChar(out_stream out, char value);
         static void writeBool(out_stream out, bool value);
-        static void writeInt(out_stream out, uint64_t value, uint64_t base);
+        static void writeInt(out_stream out, uint64_t value, uint64_t base, bool capitals);
         static void writePointer(out_stream out, const void* value);
         static void writeDouble(out_stream out, double value);
 
         template<std::meta::info Info>
         constexpr static void writeNamespaceImpl(out_stream out) {
-            if constexpr (std::meta::has_parent(Info)) {
-                constexpr auto parent = std::meta::parent_of(Info);
+            if constexpr (std::meta::has_identifier(Info)){
+                if constexpr (std::meta::has_parent(Info)) {
+                    constexpr auto parent = std::meta::parent_of(Info);
 
-                // Stop recursion at the global namespace
-                if constexpr (parent != ^^::) {
-                    writeNamespaceImpl<parent>(out);
-                    writeString(out, "::");
+                    // Stop recursion at the global namespace
+                    if constexpr (std::meta::has_identifier(parent)) {
+                        writeNamespaceImpl<parent>(out);
+                        writeString(out, "::");
+                    }
                 }
-            }
 
-            constexpr auto name = std::meta::identifier_of(Info);
-            writeString(out, string_view(name.data(), name.size()));
+                constexpr auto name = std::meta::identifier_of(Info);
+                writeString(out, string_view(name.data(), name.size()));
+            }
         }
 
         template<typename T>
         constexpr static void writeNamespace(out_stream out) {
-            if (!std::meta::is_namespace_member(^^T)) return;
-            writeNamespaceImpl<std::meta::parent_of(^^T)>(out);
-            writeString(out, "::");
+            if constexpr (std::meta::has_parent(^^T) && std::meta::has_identifier(std::meta::parent_of(^^T))) {
+                writeNamespaceImpl<std::meta::parent_of(^^T)>(out);
+                writeString(out, "::");
+            }
         }
 
         template<typename T>
@@ -95,7 +104,7 @@ namespace piru {
 
         // Fallback for non primitives
         template<typename T>
-        static void writeType(out_stream out, T value) {
+        static void writeType(out_stream out, const T& value) {
             writeNamespace<T>(out);
             if constexpr (std::is_aggregate_v<T>) {
                 writeAggregate(out, value);
@@ -111,28 +120,11 @@ namespace piru {
         }
 
         template <typename T>
-        static void writeArg(out_stream out, T value) {
-            if constexpr (std::is_same_v<T, bool>) {
-                writeBool(out, value);
-            } else if constexpr (std::is_same_v<T, char>) {
-                writeChar(out, value);
-            } else if constexpr (std::is_same_v<T, string_view>) {
-                writeString(out, value);
-            } else if constexpr (std::is_integral_v<T> && !std::is_signed_v<T>) {
-                writeInt(out, static_cast<uint64_t>(value), 10);
-            } else if constexpr (std::is_integral_v<T> && std::is_signed_v<T>) {
-                if (value < 0) {
-                    writeChar(out, '-');
-                    writeInt(out, (uint64_t)(-(uint64_t)value), 10);
-                } else {
-                    writeInt(out, (uint64_t)value, 10);
-                }
-            } else if constexpr (std::is_floating_point_v<T>) {
-                writeDouble(out, static_cast<double>(value));
-            } else if constexpr (std::is_pointer_v<T>) {
-                writePointer(out, value);
-            } else if constexpr (requires { CustomFmt<T>::Format(out, value); }) {
-                CustomFmt<T>::Format(out, value);
+        static void writeArg(out_stream out, T&& value) {
+            using U = std::remove_cvref_t<T>;
+
+            if constexpr (requires { Formatter<U>::Format(out, value); }) {
+                Formatter<U>::Format(out, value);
             } else {
                 writeType(out, value);
             }
@@ -161,19 +153,221 @@ namespace piru {
                     continue;
                 }
 
-                writeChar(out, fmt.Data()[i]);
+                out(&fmt.Data()[i], 1);
                 ++i;
             }
         }
 
         static void formatImpl(out_stream out, string_view fmt) {
-            writeString(out, fmt);
+            size_t i = 0;
+            while (i < fmt.Size()) {
+                if (fmt.Data()[i] == '{' && i + 1 < fmt.Size() && fmt.Data()[i + 1] == '{') {
+                    writeChar(out, '{');
+                    i += 2;
+                    continue;
+                }
+
+                if (fmt.Data()[i] == '}' && i + 1 < fmt.Size() && fmt.Data()[i + 1] == '}') {
+                    writeChar(out, '}');
+                    i += 2;
+                    continue;
+                }
+
+                out(&fmt.Data()[i], 1);
+                ++i;
+            }
         }
+
+        template<typename T>
+        friend struct Formatter; // wanted to have Formatter<T> in this class, but thats not legal, so i have to friend it for write* access.
 
     public:
         template<typename... Args>
         static void format(out_stream out, string_view fmt, Args&&... args) {
             formatImpl(out, fmt, std::forward<Args>(args)...);
+        }
+
+        // format specifiers
+        template<typename T>
+        requires(std::is_integral_v<T>)
+        struct hex {
+            T value;
+            bool capitals = false;
+            using value_type = T;
+        };
+
+        template<typename T>
+        requires(std::is_integral_v<T>)
+        struct binary {
+            T value;
+        };
+
+        template<typename T>
+        requires(std::is_integral_v<T>)
+        struct octal {
+            T value;
+        };
+
+        struct quoted {
+            string_view value;
+            bool include_quotes = true;
+        };
+
+        template<typename T>
+        requires(std::is_integral_v<T>)
+        struct size {
+            enum class size_class {
+                AUTO,
+                B,
+                KB,
+                MB,
+            };
+
+            T value;
+
+            using value_type = T;
+        };
+    };
+
+    namespace detail {
+        template <typename T, template <typename...> class Template>
+        concept SpecializationOf = fmt::is_specialization_of<std::remove_cvref_t<T>, Template>::value;
+    }
+
+    // basic types
+
+    template<>
+    struct Formatter<bool> {
+        static void Format(fmt::out_stream out, const bool& value) {
+            fmt::writeBool(out, value);
+        }
+    };
+
+    template<>
+    struct Formatter<char> {
+        static void Format(fmt::out_stream out, const char& value) {
+            fmt::writeChar(out, value);
+        }
+    };
+
+    template<>
+    struct Formatter<string_view> {
+        static void Format(fmt::out_stream out, const string_view& value) {
+            fmt::writeString(out, value);
+        }
+    };
+
+    template<typename T>
+    requires (std::is_array_v<std::remove_cvref_t<T>> && std::is_same_v<std::remove_cv_t<std::remove_extent_t<std::remove_reference_t<T>>>, char>)
+    struct Formatter<T> {
+        static void Format(fmt::out_stream out, const T& value) {
+            constexpr size_t extent = sizeof(value);
+            size_t len = 0;
+            while (len < extent && value[len] != '\0') ++len;
+            fmt::writeString(out, {value, len});
+        }
+    };
+
+    template<typename T>
+    requires(std::is_integral_v<T> && !std::is_signed_v<T>)
+    struct Formatter<T> {
+        static void Format(fmt::out_stream out, const T& value) {
+            fmt::writeInt(out, value, 10, false);
+        }
+    };
+
+    template<typename T>
+    requires(std::is_integral_v<T> && std::is_signed_v<T>)
+    struct Formatter<T> {
+        static void Format(fmt::out_stream out, const T& value) {
+            if (value < 0) {
+                fmt::writeChar(out, '-');
+                fmt::writeInt(out, (uint64_t)(-(uint64_t)value), 10, false);
+            } else {
+                fmt::writeInt(out, (uint64_t)value, 10, false);
+            }
+        }
+    };
+
+    template<typename T>
+    requires(std::is_floating_point_v<T>)
+    struct Formatter<T> {
+        static void Format(fmt::out_stream out, const T& value) {
+            fmt::writeDouble(out, static_cast<double>(value));
+        }
+    };
+
+    template<typename T>
+    requires(std::is_pointer_v<T>)
+    struct Formatter<T> {
+        static void Format(fmt::out_stream out, const T& value) {
+            fmt::writePointer(out, value);
+        }
+    };
+
+    template<typename T>
+    requires (detail::SpecializationOf<T, fmt::hex> && std::is_unsigned_v<typename T::value_type>)
+    struct Formatter<T> {
+        static void Format(fmt::out_stream out, const T& hex) {
+            fmt::writeInt(out, hex.value, 16, hex.capitals);
+        }
+    };
+
+    template<typename T>
+    requires (detail::SpecializationOf<T, fmt::hex> && std::is_signed_v<typename T::value_type>)
+    struct Formatter<T> {
+        static void Format(fmt::out_stream out, const T& hex) {
+            if (hex.value < 0) {
+                fmt::writeChar(out, '-');
+                fmt::writeInt(out, (uint64_t)(-(uint64_t)hex.value), 16, hex.capitals);
+            } else {
+                fmt::writeInt(out, (uint64_t)hex.value, 16, hex.capitals);
+            }
+        }
+    };
+
+    template<typename T>
+    requires (detail::SpecializationOf<T, fmt::binary>)
+    struct Formatter<T> {
+        static void Format(fmt::out_stream out, const T& binary) {
+            fmt::writeInt(out, (uint64_t)binary.value, 2, false);
+        }
+    };
+
+    template<typename T>
+    requires (detail::SpecializationOf<T, fmt::octal>)
+    struct Formatter<T> {
+        static void Format(fmt::out_stream out, const T& octal) {
+            fmt::writeInt(out, (uint64_t)octal.value, 8, false);
+        }
+    };
+
+    template<>
+    struct Formatter<fmt::quoted> {
+        static void Format(fmt::out_stream out, const fmt::quoted& quoted) {
+            if (quoted.include_quotes)
+                fmt::writeChar(out, '\"');
+
+            for (size_t i = 0; i < quoted.value.Size(); i++) {
+                unsigned char c = quoted.value.Data()[i];
+                if (c >= 32 && c < 128)
+                    fmt::writeChar(out, c);
+                else if (c == '\0')
+                    fmt::writeString(out, "\\0");
+                else if (c == '\n')
+                    fmt::writeString(out, "\\n");
+                else if (c == '\r')
+                    fmt::writeString(out, "\\r");
+                else if (c == '\\')
+                    fmt::writeString(out, "\\");
+                else {
+                    fmt::writeChar(out, '\\');
+                    fmt::writeInt(out, (uint64_t)c, 16, false);
+                }
+            }
+
+            if (quoted.include_quotes)
+                fmt::writeChar(out, '\"');
         }
     };
 }

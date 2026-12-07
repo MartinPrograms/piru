@@ -125,6 +125,12 @@ namespace piru {
 
         if constexpr (config::RunSubsystemSelfTests) data.subsystem_manager.Test();
 
+        LOG_DEBUG("Hello {}", "World");
+        LOG_DEBUG("0x{}", fmt::hex(4660));
+        LOG_DEBUG("{}", fmt::binary(7));
+        LOG_DEBUG("{}", fmt::octal(4095));
+        LOG_DEBUG("{}", fmt::quoted("Test \n\n\r\"testtest"));
+
         // Scheduler specific stuff!
         auto sched = data.subsystem_manager.GetSubsystem<subsystems::thread_scheduler>();
 

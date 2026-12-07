@@ -40,11 +40,11 @@ namespace piru {
         constexpr string_view(const char* str) : _data(str), _size(str ? StringLength(str) : 0) {}
         constexpr string_view(const char* str, size_t size) : _data(str), _size(size) {}
 
-        [[nodiscard]] const char *Data() const noexcept {
+        [[nodiscard]] constexpr const char *Data() const noexcept {
             return _data;
         }
 
-        [[nodiscard]] size_t Size() const noexcept {
+        [[nodiscard]] constexpr size_t Size() const noexcept {
             return _size;
         }
 

@@ -1,6 +1,7 @@
 #include <cpp/fmt.hpp>
 
 const char digits[] = "0123456789abcdef";
+const char digitsCaps[] = "0123456789ABCDEF";
 
 namespace piru {
     void fmt::writeString(out_stream out, string_view value) {
@@ -24,7 +25,7 @@ namespace piru {
         }
     }
 
-    void fmt::writeInt(out_stream out, uint64_t value, uint64_t base) {
+    void fmt::writeInt(out_stream out, uint64_t value, uint64_t base, bool capitals) {
         if (value == 0) {
             writeChar(out, '0');
             return;
@@ -32,7 +33,7 @@ namespace piru {
         char tmp[64]; // must fit 64 digits for base 2
         size_t n = 0;
         while (value > 0) {
-            tmp[n++] = digits[value % base];
+            tmp[n++] = capitals ? digitsCaps[value % base] : digits[value % base];
             value /= base;
         }
         while (n > 0)
@@ -41,7 +42,7 @@ namespace piru {
 
     void fmt::writePointer(out_stream out, const void *value) {
         writeString(out, "0x");
-        writeInt(out, reinterpret_cast<uint64_t>(value), 16);
+        writeInt(out, reinterpret_cast<uint64_t>(value), 16, false);
     }
 
     union double_bits {
@@ -83,7 +84,7 @@ namespace piru {
         }
 
         auto intPart = static_cast<uint64_t>(value);
-        writeInt(out, intPart, 10);
+        writeInt(out, intPart, 10, false);
         out(".", 1);
         double frac = value - (double)intPart;
         for (int i = 0; i < 6; ++i) {
