@@ -52,11 +52,11 @@ namespace piru::core {
         stream::debug(color.Data(), color.Size());
         stream::debug(levelStr.Data(), levelStr.Size());
         stream::debug(defaultColor.Data(), defaultColor.Size());
-        stream::debug("] ", 3);
+        stream::debug("] ", 2);
 
         stream::debug("[", 1);
         stream::debug(location.Data(), location.Size());
-        stream::debug("]: ", 4);
+        stream::debug("]: ", 3);
 
         fmt::format(stream::debug, Fmt, std::forward<Args>(args)...);
         stream::debug("\n\r", 2);
