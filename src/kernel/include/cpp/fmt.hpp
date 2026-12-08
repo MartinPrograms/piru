@@ -44,6 +44,25 @@ namespace piru {
         static void writeDouble(out_stream out, double value);
 
         template<typename T>
+        static void writeUnion(out_stream out) {
+            writeString(out, reflection::NameOf<T>());
+            writeString(out, " { ");
+
+            [[maybe_unused]] bool first = true;
+
+            template for (constexpr auto member : std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::unchecked()))) {
+                using U = [:std::meta::type_of(member):];
+                if (!first)
+                    writeString(out, ", ");
+
+                writeString(out, reflection::NameOf<U>());
+                first = false;
+            }
+
+            writeString(out, " }");
+        }
+
+        template<typename T>
         static void writeClassMembers(out_stream out, const T& value, bool& first) {
             template for (constexpr auto base : std::define_static_array(std::meta::bases_of(^^T, std::meta::access_context::unchecked()))) {
                 writeClassMembers(out, value.[:base:], first);
@@ -53,10 +72,14 @@ namespace piru {
                 if (!first) writeString(out, ", ");
                 first = false;
 
-                constexpr auto name = std::meta::identifier_of(member);
-                writeString(out, string_view(name.data(), name.size()));
-                writeString(out, ": ");
-                writeArg(out, value.[:member:]);
+                if constexpr (std::meta::has_identifier(member)) {
+                    constexpr auto name = std::meta::identifier_of(member);
+                    writeString(out, string_view(name.data(), name.size()));
+                    writeString(out, ": ");
+                    writeArg(out, value.[:member:]);
+                } else {
+                    static_assert(false, "Anonymous structs or unions are not yet supported");
+                }
             }
         }
 
@@ -78,25 +101,6 @@ namespace piru {
                 if (i != 0)
                     writeString(out, ", ");
                 writeArg(out, value[i]);
-            }
-
-            writeString(out, " }");
-        }
-
-        template<typename T>
-        static void writeUnion(out_stream out) {
-            writeString(out, reflection::NameOf<T>());
-            writeString(out, " { ");
-
-            [[maybe_unused]] bool first = true;
-
-            template for (constexpr auto member : std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::unchecked()))) {
-                using U = [:std::meta::type_of(member):];
-                if (!first)
-                    writeString(out, ", ");
-
-                writeString(out, reflection::NameOf<U>());
-                first = false;
             }
 
             writeString(out, " }");

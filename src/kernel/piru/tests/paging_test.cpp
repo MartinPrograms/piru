@@ -75,7 +75,7 @@ namespace {
         auto* state = k.GetCpu().pageState;
         const size_t n = k.GetCpuCount();
 
-        auto fail = [&](const char* what, uint64_t vaddr, uint64_t expected, uint64_t got) {
+        auto fail = [&](string_view what, uint64_t vaddr, uint64_t expected, uint64_t got) {
             auto count = ctx->failures.fetch_add(1);
             if (count < MaxLoggedFailures)
                 LOG_ERROR("[stress] CPU {}: {} at {} (expected {}, got {})", cpu, what, (void*)vaddr, fmt::hex(expected), fmt::hex(got));

@@ -4,7 +4,7 @@ BdsDxe: starting Boot0002 "UEFI QEMU DVD-ROM QM00005 " from PciRoot(0x0)/Pci(0x1
 
 
 
-[[32mINFO[37m] [physical_memory_manager.cpp:136]: Total pages: 24618 (96.1 MiB), free pages: 17357 (67.8 MiB) (poisoned)
+[[32mINFO[37m] [physical_memory_manager.cpp:136]: Total pages: 24618 (96.1 MiB), free pages: 17377 (67.8 MiB) (poisoned)
 [[32mINFO[37m] [paging.cpp:23]: Kernel page table initialized at physical address: 0x80a000
 [[36mDEBUG[37m] [acpi.cpp:32]: RSDP found at 0xffff800007e33014 with revision 2 (ACPI 2.0+)
 [[36mDEBUG[37m] [acpi.cpp:73]: Device has power profile of Unspecified
@@ -12,23 +12,23 @@ BdsDxe: starting Boot0002 "UEFI QEMU DVD-ROM QM00005 " from PciRoot(0x0)/Pci(0x1
 [[36mDEBUG[37m] [ioapic.cpp:89]: Found 1 IOAPIC(s)
 [[36mDEBUG[37m] [ioapic.cpp:97]: Found IOAPIC entry 0
 [[32mINFO[37m] [ioapic.cpp:21]: Initialized IOAPIC 0 at GSI base 0 with version 32 and 24 redirection entries
-[[36mDEBUG[37m] [time.cpp:33]: Calibrated APIC timer frequency: 1000625760 Hz
+[[36mDEBUG[37m] [time.cpp:33]: Calibrated APIC timer frequency: 1000592480 Hz
 [[36mDEBUG[37m] [kernel.cpp:87]: Initializing CPU with ID: 1
 [[36mDEBUG[37m] [kernel.cpp:87]: Initializing CPU with ID: 2
-[[36mDEBUG[37m] [kernel.cpp:87]: Initializing CPU with ID: 4
 [[36mDEBUG[37m] [kernel.cpp:102]: CPU with ID: 1 initialized successfully
-[[36mDEBUG[37m] [kernel.cpp:87]: Initializing CPU with ID: 5
-[[36mDEBUG[37m] [kernel.cpp:102]: CPU with ID: 4 initialized successfully
-[[36mDEBUG[37m] [kernel.cpp:87]: Initializing CPU with ID: 0
+[[36mDEBUG[37m] [kernel.cpp:87]: Initializing CPU with ID: 4
 [[36mDEBUG[37m] [kernel.cpp:87]: Initializing CPU with ID: 3
-[[36mDEBUG[37m] [kernel.cpp:102]: CPU with ID: 2 initialized successfully
-[[36mDEBUG[37m] [kernel.cpp:87]: Initializing CPU with ID: 7
-[[36mDEBUG[37m] [kernel.cpp:102]: CPU with ID: 0 initialized successfully
-[[36mDEBUG[37m] [kernel.cpp:102]: CPU with ID: 7 initialized successfully
+[[36mDEBUG[37m] [kernel.cpp:102]: CPU with ID: 4 initialized successfully
 [[36mDEBUG[37m] [kernel.cpp:102]: CPU with ID: 3 initialized successfully
+[[36mDEBUG[37m] [kernel.cpp:87]: Initializing CPU with ID: 7
 [[36mDEBUG[37m] [kernel.cpp:87]: Initializing CPU with ID: 6
-[[36mDEBUG[37m] [kernel.cpp:102]: CPU with ID: 5 initialized successfully
+[[36mDEBUG[37m] [kernel.cpp:87]: Initializing CPU with ID: 5
 [[36mDEBUG[37m] [kernel.cpp:102]: CPU with ID: 6 initialized successfully
+[[36mDEBUG[37m] [kernel.cpp:102]: CPU with ID: 5 initialized successfully
+[[36mDEBUG[37m] [kernel.cpp:87]: Initializing CPU with ID: 0
+[[36mDEBUG[37m] [kernel.cpp:102]: CPU with ID: 2 initialized successfully
+[[36mDEBUG[37m] [kernel.cpp:102]: CPU with ID: 7 initialized successfully
+[[36mDEBUG[37m] [kernel.cpp:102]: CPU with ID: 0 initialized successfully
 [[32mINFO[37m] [kernel.cpp:80]: All 8 CPUs initialized successfully
 [[36mDEBUG[37m] [pci_subsystem.cpp:35]: Found 6 functions
 [[36mDEBUG[37m] [pci_subsystem.cpp:37]: 00:00.0 vendor=8086 device=29c0
@@ -54,13 +54,4 @@ BdsDxe: starting Boot0002 "UEFI QEMU DVD-ROM QM00005 " from PciRoot(0x0)/Pci(0x1
 [[36mDEBUG[37m] [subsystem_manager.cpp:247]: Subsystem piru::subsystems::pci self-test success
 [[36mDEBUG[37m] [subsystem_manager.cpp:247]: Subsystem piru::subsystems::scheduler self-test success
 [[36mDEBUG[37m] [subsystem_manager.cpp:247]: Subsystem piru::subsystems::thread_scheduler self-test success
-[[36mDEBUG[37m] [kernel.cpp:128]: Hello World
-[[36mDEBUG[37m] [kernel.cpp:129]: 0xffffedcc
-[[36mDEBUG[37m] [kernel.cpp:130]: 11111111
-[[36mDEBUG[37m] [kernel.cpp:131]: 7777
-[[36mDEBUG[37m] [kernel.cpp:132]: "Test \n\n\r\"testtest"
-[[36mDEBUG[37m] [kernel.cpp:133]: 5.9 GiB
-[[36mDEBUG[37m] [kernel.cpp:134]: ReadWrite | Accessed | Dirty | <0x1000>
-<INVALID FORMAT SPECIFIER>[[36mDEBUG[37m] [kernel.cpp:139]: unsigned char [5] { 1, 2, 3, 4, 5 }
-[[36mDEBUG[37m] [kernel.cpp:142]: ef be ad de 00 00 00 00
 
