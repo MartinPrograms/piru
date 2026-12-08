@@ -78,7 +78,7 @@ namespace {
         auto fail = [&](const char* what, uint64_t vaddr, uint64_t expected, uint64_t got) {
             auto count = ctx->failures.fetch_add(1);
             if (count < MaxLoggedFailures)
-                LOG_ERROR("[stress] CPU {}: {} at {} (expected {}, got {})", cpu, what, (void*)vaddr, (void*)expected, (void*)got);
+                LOG_ERROR("[stress] CPU {}: {} at {} (expected {}, got {})", cpu, what, (void*)vaddr, fmt::hex(expected), fmt::hex(got));
         };
 
         for (size_t it = 0; it < StressIterations; it++) {
@@ -207,7 +207,7 @@ namespace {
                 if (got != expected) {
                     auto count = ctx->stale.fetch_add(1);
                     if (ctx->logStale && count < MaxLoggedFailures)
-                        LOG_ERROR("[tlb] CPU {} round {}: STALE read at {} (expected {}, got {})", cpu, r, (void*)ctx->vaddr, (void*)expected, (void*)got);
+                        LOG_ERROR("[tlb] CPU {} round {}: STALE read at {} (expected {}, got {})", cpu, r, (void*)ctx->vaddr, fmt::hex(expected), fmt::hex(got));
                 }
 
                 ctx->reported.fetch_add(1, std::memory_order_release);

@@ -56,6 +56,24 @@ namespace piru::reflection {
             return {""};
         }
     }
+
+    template <typename E>
+    requires (std::is_enum_v<E>)
+    consteval bool EnumeratorPowersOfTwo() {
+#ifdef __JETBRAINS_IDE__
+        return true; // CATD error fix, purely visual
+#endif
+
+        static constexpr auto enumerators = std::define_static_array(std::meta::enumerators_of(^^E));
+        for (auto member : enumerators) {
+            auto val = std::to_underlying(std::meta::extract<E>(member));
+            if (val != 0 && !std::has_single_bit(static_cast<std::make_unsigned_t<decltype(val)>>(val))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 }
 
 #endif //PIRU_REFLECTION_HPP

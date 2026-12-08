@@ -15,15 +15,25 @@ namespace piru {
     template<typename T>
     struct Formatter;
 
-    class fmt {
-    public:
-        using out_stream = stream::ostream<char>;
-
+    namespace detail {
         template <typename T, template <typename...> class Template>
         struct is_specialization_of : std::false_type {};
 
         template <template <typename...> class Template, typename... Args>
         struct is_specialization_of<Template<Args...>, Template> : std::true_type {};
+
+        template <typename T, template <typename...> class Template>
+        concept SpecializationOf = /* value is not a fmt:: wrapper */
+            is_specialization_of<std::remove_cvref_t<T>, Template>::value;
+
+        template <typename E>
+        concept Bitmask = /* Enum passed in is NOT a bitmask, make sure each bit in this enum is unique */
+             reflection::EnumeratorPowersOfTwo<E>();
+    }
+
+    class fmt {
+    public:
+        using out_stream = stream::ostream<char>;
 
     private:
         static void writeString(out_stream out, string_view value);
@@ -197,6 +207,14 @@ namespace piru {
         };
 
         template<typename T>
+        struct hexdump {
+            T* values;
+            size_t count; // N * T, not N bytes
+            bool capitals = false;
+            using value_type = T;
+        };
+
+        template<typename T>
         requires(std::is_integral_v<T>)
         struct binary {
             T value;
@@ -216,23 +234,17 @@ namespace piru {
         template<typename T>
         requires(std::is_integral_v<T>)
         struct size {
-            enum class size_class {
-                AUTO,
-                B,
-                KB,
-                MB,
-            };
-
             T value;
+        };
 
+        template<detail::Bitmask T>
+        struct flags {
+            T value;
             using value_type = T;
         };
     };
 
-    namespace detail {
-        template <typename T, template <typename...> class Template>
-        concept SpecializationOf = fmt::is_specialization_of<std::remove_cvref_t<T>, Template>::value;
-    }
+
 
     // basic types
 
@@ -327,6 +339,25 @@ namespace piru {
     };
 
     template<typename T>
+    requires(detail::SpecializationOf<T, fmt::hexdump>)
+    struct Formatter<T> {
+        static void Format(fmt::out_stream out, const T& hexdump) {
+            using U = T::value_type;
+
+            const uint8_t* src = (uint8_t*)(void*)hexdump.values;
+            size_t bytes = sizeof(U) * hexdump.count;
+
+            for (size_t i = 0; i < bytes; i++) {
+                if (i != 0)
+                    fmt::writeChar(out, ' ');
+                if (*(src + i) < 16)
+                    fmt::writeChar(out, '0');
+                fmt::writeInt(out, (uint64_t)*(src + i), 16, hexdump.capitals);
+            }
+        }
+    };
+
+    template<typename T>
     requires (detail::SpecializationOf<T, fmt::binary>)
     struct Formatter<T> {
         static void Format(fmt::out_stream out, const T& binary) {
@@ -350,7 +381,7 @@ namespace piru {
 
             for (size_t i = 0; i < quoted.value.Size(); i++) {
                 unsigned char c = quoted.value.Data()[i];
-                if (c >= 32 && c < 128)
+                if (c >= 32 && c < 128 && c != '\\' && c != '\"')
                     fmt::writeChar(out, c);
                 else if (c == '\0')
                     fmt::writeString(out, "\\0");
@@ -359,15 +390,88 @@ namespace piru {
                 else if (c == '\r')
                     fmt::writeString(out, "\\r");
                 else if (c == '\\')
-                    fmt::writeString(out, "\\");
+                    fmt::writeString(out, "\\\\");
+                else if (c == '\t')
+                    fmt::writeString(out, "\\t");
+                else if (c == '\"')
+                    fmt::writeString(out, "\\\"");
                 else {
-                    fmt::writeChar(out, '\\');
-                    fmt::writeInt(out, (uint64_t)c, 16, false);
+                    fmt::writeString(out, "\\x");
+                    fmt::writeChar(out, "0123456789abcdef"[c >> 4]);
+                    fmt::writeChar(out, "0123456789abcdef"[c & 15]);
                 }
             }
 
             if (quoted.include_quotes)
                 fmt::writeChar(out, '\"');
+        }
+    };
+
+    template<typename T>
+    requires(detail::SpecializationOf<T, fmt::size>)
+    struct Formatter<T> {
+        static void Format(fmt::out_stream out, const T& size) {
+            auto val = (uint64_t)size.value;
+            if (size.value < 0) {
+                val = -(uint64_t)size.value;
+                fmt::writeChar(out, '-');
+            }
+
+            static const char* units[] = {"B", "KiB", "MiB", "GiB", "TiB"};
+
+            uint64_t v = val;
+            size_t cls = 0;
+            uint64_t rem = 0;
+            while (v >= 1024 && cls < 4) { rem = v % 1024; v /= 1024; ++cls; }
+
+            if (val < 1024) {
+                fmt::writeInt(out, val, 10, false);
+                fmt::writeChar(out, ' ');
+                fmt::writeChar(out, 'B');
+            } else {
+                auto sv = (string_view)units[cls];
+                fmt::writeInt(out, v, 10, false);
+                fmt::writeChar(out, '.');
+                fmt::writeInt(out, (rem % 1024) * 10 / 1024, 10, false);
+                fmt::writeChar(out, ' ');
+                fmt::writeString(out, sv);
+            }
+        }
+    };
+
+    template<typename T>
+    requires(detail::SpecializationOf<T, fmt::flags>)
+    struct Formatter<T> {
+        static void Format(fmt::out_stream out, const T& flags) {
+            using U = T::value_type;
+
+            bool first = true;
+            uint64_t raw = (uint64_t)flags.value;
+            uint64_t left = raw;
+            for (auto& e : reflection::Entries<U>()) {
+                uint64_t bit = (uint64_t)e.val;
+                if (bit && (raw & bit) == bit) {
+                    if (!first)
+                        fmt::writeString(out, " | ");
+                    fmt::writeString(out, e.name);
+                    first = false;
+                    left &= ~bit;
+                }
+            }
+
+            if (left) {
+                if (!first) {
+                    fmt::writeString(out, " | ");
+                }
+
+                fmt::writeString(out, "<0x");
+                fmt::writeInt(out, left, 16, false);
+                fmt::writeChar(out, '>');
+                first = false;
+            }
+
+            if (first && !raw)
+                fmt::writeString(out, "<none>");
         }
     };
 }

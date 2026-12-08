@@ -130,6 +130,11 @@ namespace piru {
         LOG_DEBUG("{}", fmt::binary(7));
         LOG_DEBUG("{}", fmt::octal(4095));
         LOG_DEBUG("{}", fmt::quoted("Test \n\n\r\"testtest"));
+        LOG_DEBUG("{}", fmt::size((uint64_t)1224 * 1024 * 5 * 1024));
+        LOG_DEBUG("{}", fmt::flags((memory::paging::Flags)((uint64_t)(memory::paging::Flags::Dirty | memory::paging::Flags::Accessed | memory::paging::Flags::ReadWrite) | 0x1000)));
+
+        uint64_t deadbeef = 0xdeadbeef;
+        LOG_DEBUG("{}", fmt::hexdump(&deadbeef, 1));
 
         // Scheduler specific stuff!
         auto sched = data.subsystem_manager.GetSubsystem<subsystems::thread_scheduler>();

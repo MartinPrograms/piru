@@ -531,7 +531,7 @@ namespace {
 
     void Fail(string_view what, void* ptr, uint64_t expected, uint64_t got) {
         if (_failures++ < MaxLoggedFailures)
-            LOG_ERROR("[heap:{}] {} at {} (expected {}, got {})", _currentTest, what, ptr, (void*)expected, (void*)got);
+            LOG_ERROR("[heap:{}] {} at {} (expected {}, got {})", _currentTest, what, ptr, fmt::hex(expected), fmt::hex(got));
     }
 
     uint64_t XorShift(uint64_t& s) {
@@ -748,13 +748,13 @@ namespace {
             const bool moved = physNow != physThen;
 
             if (isPattern && moved)
-                LOG_ERROR("  got {} =cpu{} it{} PHYS {}->{}", (void*)got, srcCpu, srcSeed & 0xFFFFFFFF, (void*)physThen, (void*)physNow);
+                LOG_ERROR("  got {} =cpu{} it{} PHYS {}->{}", fmt::hex(got), srcCpu, fmt::hex(srcSeed & 0xFFFFFFFF), (void*)physThen, (void*)physNow);
             else if (isPattern)
-                LOG_ERROR("  got {} =cpu{} it{} (phys same)", (void*)got, srcCpu, srcSeed & 0xFFFFFFFF);
+                LOG_ERROR("  got {} =cpu{} it{} (phys same)", fmt::hex(got), srcCpu, fmt::hex(srcSeed & 0xFFFFFFFF));
             else if (moved)
-                LOG_ERROR("  got {} exp {} PHYS {}->{}", (void*)got, (void*)PatternFor(sl.seed, first), (void*)physThen, (void*)physNow);
+                LOG_ERROR("  got {} exp {} PHYS {}->{}", fmt::hex(got), fmt::hex(PatternFor(sl.seed, first)), (void*)physThen, (void*)physNow);
             else
-                LOG_ERROR("  got {} exp {} (phys same)", (void*)got, (void*)PatternFor(sl.seed, first));
+                LOG_ERROR("  got {} exp {} (phys same)", fmt::hex(got), fmt::hex(PatternFor(sl.seed, first)));
         };
 
         for (size_t it = 0; it < ParallelIterations; it++) {

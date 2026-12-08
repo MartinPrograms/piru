@@ -84,13 +84,13 @@ namespace piru::core {
         asm volatile("fninit");
         asm volatile("fnstsw %0" : "=m"(statusWord));
         if (statusWord != 0) {
-            LOG_ERROR("Core #{}: FPU status word mismatch ({} != 0x0)!", cpuId, (void*)(uintptr_t)statusWord);
+            LOG_ERROR("Core #{}: FPU status word mismatch ({} != 0x0)!", cpuId, fmt::hex(statusWord));
             PANIC("SIMD initialization failed: FPU status word mismatch!");
         }
 
         asm volatile("fnstcw %0" : "=m"(controlWord));
         if ((controlWord & 0x103F) != 0x003F) {
-            LOG_ERROR("Core #{}: FPU control word mismatch ({} != 0x003F)!", cpuId, (void*)(uintptr_t)controlWord);
+            LOG_ERROR("Core #{}: FPU control word mismatch ({} != 0x003F)!", cpuId, fmt::hex(controlWord));
             PANIC("SIMD initialization failed: FPU control word mismatch!");
         }
 
@@ -187,7 +187,7 @@ void cpu::RestoreFpuState(void *fpuState) {
             asm volatile("xgetbv" : "=a"(xcr0Low), "=d"(xcr0High) : "c"(0));
             uint64_t xcr0 = ((uint64_t)xcr0High << 32) | xcr0Low;
             if ((xcr0 & _xsaveMask[cpuId]) != _xsaveMask[cpuId]) {
-                LOG_ERROR("XCR0 mismatch on core {}: xcr0={}, requested={}", interrupts::gdt::GetCpuId(), xcr0, _xsaveMask[cpuId]);
+                LOG_ERROR("XCR0 mismatch on core {}: xcr0={}, requested={}", interrupts::gdt::GetCpuId(), fmt::hex(xcr0), fmt::hex(_xsaveMask[cpuId]));
                 PANIC("XRSTOR would fault: XCR0 does not cover requested mask!");
             }
 

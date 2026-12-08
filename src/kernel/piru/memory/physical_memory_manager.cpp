@@ -39,7 +39,7 @@ namespace {
         auto words = PageWords(pageIndex);
         for (size_t i = 0; i < piru::system::PageSize / sizeof(uint64_t); i++) {
             if (words[i] != MAGIC) {
-                LOG_ERROR("[pmm] UAF phys {} w{} = {}", (void *)(pageIndex * piru::system::PageSize), i, (void *)words[i]);
+                LOG_ERROR("[pmm] UAF phys {} w{} = {}", (void *)(pageIndex * piru::system::PageSize), i, piru::fmt::hex(words[i]));
                 return false;
             }
         }
@@ -133,7 +133,7 @@ namespace piru::memory {
         if constexpr (config::PoisonPMM)
             isPoisoned = " (poisoned)";
 
-        LOG_INFO("Total pages: {} ({} MiB), free pages: {} ({} MiB){}", _totalPageCount, (_totalPageCount * system::PageSize) / (1024 * 1024), _availablePageCount, (_availablePageCount * system::PageSize) / (1024 * 1024), isPoisoned);
+        LOG_INFO("Total pages: {} ({}), free pages: {} ({}){}", _totalPageCount, fmt::size(_totalPageCount * system::PageSize), _availablePageCount, fmt::size(_availablePageCount * system::PageSize), isPoisoned);
     }
 
     void *physical_memory_manager::Allocate(size_t pageCount) {

@@ -47,7 +47,14 @@ namespace piru::subsystems {
             }
 
             void Hex(fmt::out_stream out) const {
-                fmt::format(out, "{}:{}:{}", (void*)(uintptr_t)bus, (void*)(uintptr_t)device, (void*)(uintptr_t)function);
+                // PCI convention: bb:dd.f, zero padded
+                if (bus < 16)
+                    fmt::format(out, "0");
+                fmt::format(out, "{}:", fmt::hex(bus));
+                if (device < 16)
+                    fmt::format(out, "0");
+                fmt::format(out, "{}.", fmt::hex(device));
+                fmt::format(out, "{}", fmt::hex(function));
             }
         };
 
@@ -111,7 +118,10 @@ namespace piru {
     template<>
     struct Formatter<subsystems::pci::pci_function> {
         static void Format(fmt::out_stream out, const subsystems::pci::pci_function& value) {
-
+            fmt::format(out, "{} vendor={} device={}",
+                        value.identity,
+                        fmt::hex(value.header.vendorID),
+                        fmt::hex(value.header.deviceID));
         }
     };
 }
