@@ -43,53 +43,10 @@ namespace piru {
         static void writePointer(out_stream out, const void* value);
         static void writeDouble(out_stream out, double value);
 
-        template<std::meta::info Info>
-        constexpr static void writeNamespaceImpl(out_stream out) {
-            if constexpr (std::meta::has_identifier(Info)){
-                if constexpr (std::meta::has_parent(Info)) {
-                    constexpr auto parent = std::meta::parent_of(Info);
-
-                    // Stop recursion at the global namespace
-                    if constexpr (std::meta::has_identifier(parent)) {
-                        writeNamespaceImpl<parent>(out);
-                        writeString(out, "::");
-                    }
-                }
-
-                constexpr auto name = std::meta::identifier_of(Info);
-                writeString(out, string_view(name.data(), name.size()));
-            }
-        }
-
-        template<typename T>
-        constexpr static void writeNamespace(out_stream out) {
-            if constexpr (std::meta::has_parent(^^T) && std::meta::has_identifier(std::meta::parent_of(^^T))) {
-                writeNamespaceImpl<std::meta::parent_of(^^T)>(out);
-                writeString(out, "::");
-            }
-        }
-
-        template<typename T>
-        static void writeAggregate(out_stream out, const T& value) {
-            writeString(out, reflection::NameOf<T>());
-            writeString(out, " { ");
-            [[maybe_unused]] bool first = true;
-            template for (constexpr auto member : std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current()))) {
-                if (!first) writeString(out, ", ");
-                first = false;
-                constexpr auto name = std::meta::identifier_of(member);
-                writeString(out, string_view(name.data(), name.size()));
-                writeString(out, ": ");
-                writeArg(out, value.[:member:]);
-            }
-            writeString(out, " }");
-        }
-
         template<typename T>
         static void writeClassMembers(out_stream out, const T& value, bool& first) {
             template for (constexpr auto base : std::define_static_array(std::meta::bases_of(^^T, std::meta::access_context::unchecked()))) {
-                using BaseType = [:std::meta::type_of(base):];
-                writeClassMembers<BaseType>(out, value, first);
+                writeClassMembers(out, value.[:base:], first);
             }
 
             template for (constexpr auto member : std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::unchecked()))) {
@@ -112,12 +69,48 @@ namespace piru {
             writeString(out, " }");
         }
 
+        template<typename T>
+        static void writeArray(out_stream out, const T& value) {
+            writeString(out, reflection::NameOf<T>());
+            writeString(out, " { ");
+
+            for (size_t i = 0; i < std::extent_v<T>; i++) {
+                if (i != 0)
+                    writeString(out, ", ");
+                writeArg(out, value[i]);
+            }
+
+            writeString(out, " }");
+        }
+
+        template<typename T>
+        static void writeUnion(out_stream out) {
+            writeString(out, reflection::NameOf<T>());
+            writeString(out, " { ");
+
+            [[maybe_unused]] bool first = true;
+
+            template for (constexpr auto member : std::define_static_array(std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::unchecked()))) {
+                using U = [:std::meta::type_of(member):];
+                if (!first)
+                    writeString(out, ", ");
+
+                writeString(out, reflection::NameOf<U>());
+                first = false;
+            }
+
+            writeString(out, " }");
+        }
+
         // Fallback for non primitives
         template<typename T>
         static void writeType(out_stream out, const T& value) {
-            writeNamespace<T>(out);
-            if constexpr (std::is_aggregate_v<T>) {
-                writeAggregate(out, value);
+            if constexpr (std::is_array_v<T> && std::extent_v<T>) {
+                writeArray(out, value);
+            } else if constexpr (std::is_union_v<T>) {
+                writeUnion<T>(out);
+            } else if constexpr (std::is_aggregate_v<T>) {
+                writeClass(out, value);
             } else if constexpr (std::is_class_v<T>) {
                 writeClass(out, value);
             } else if constexpr (std::is_enum_v<T> && !std::is_aggregate_v<T>) {
@@ -193,7 +186,7 @@ namespace piru {
 
     public:
         template<typename... Args>
-        static constexpr bool verifyFormatString(string_view fmt, Args&&... args) {
+        static constexpr bool verifyFormatString(string_view fmt) {
             size_t count = 0;
 
             for (size_t i = 0; i < fmt.Size(); ++i) {
@@ -214,7 +207,7 @@ namespace piru {
 
         template<typename... Args>
         static void format(out_stream out, string_view fmt, Args&&... args) {
-            if (verifyFormatString(fmt, std::forward<Args>(args)...))
+            if (verifyFormatString<Args...>(fmt))
                 formatImpl(out, fmt, std::forward<Args>(args)...);
             else
                 writeString(out, "<INVALID FORMAT SPECIFIER>");
@@ -241,12 +234,14 @@ namespace piru {
         requires(std::is_integral_v<T>)
         struct binary {
             T value;
+            using value_type = T;
         };
 
         template<typename T>
         requires(std::is_integral_v<T>)
         struct octal {
             T value;
+            using value_type = T;
         };
 
         struct quoted {
@@ -341,23 +336,10 @@ namespace piru {
     };
 
     template<typename T>
-    requires (detail::SpecializationOf<T, fmt::hex> && std::is_unsigned_v<typename T::value_type>)
+    requires (detail::SpecializationOf<T, fmt::hex>)
     struct Formatter<T> {
         static void Format(fmt::out_stream out, const T& hex) {
-            fmt::writeInt(out, hex.value, 16, hex.capitals);
-        }
-    };
-
-    template<typename T>
-    requires (detail::SpecializationOf<T, fmt::hex> && std::is_signed_v<typename T::value_type>)
-    struct Formatter<T> {
-        static void Format(fmt::out_stream out, const T& hex) {
-            if (hex.value < 0) {
-                fmt::writeChar(out, '-');
-                fmt::writeInt(out, (uint64_t)(-(uint64_t)hex.value), 16, hex.capitals);
-            } else {
-                fmt::writeInt(out, (uint64_t)hex.value, 16, hex.capitals);
-            }
+            fmt::writeInt(out, (uint64_t)(std::make_unsigned_t<typename T::value_type>)hex.value, 16, hex.capitals);
         }
     };
 
@@ -384,7 +366,8 @@ namespace piru {
     requires (detail::SpecializationOf<T, fmt::binary>)
     struct Formatter<T> {
         static void Format(fmt::out_stream out, const T& binary) {
-            fmt::writeInt(out, (uint64_t)binary.value, 2, false);
+            using U = T::value_type;
+            fmt::writeInt(out, (uint64_t)(std::make_unsigned_t<U>)binary.value, 2, false);
         }
     };
 
@@ -392,7 +375,8 @@ namespace piru {
     requires (detail::SpecializationOf<T, fmt::octal>)
     struct Formatter<T> {
         static void Format(fmt::out_stream out, const T& octal) {
-            fmt::writeInt(out, (uint64_t)octal.value, 8, false);
+            using U = T::value_type;
+            fmt::writeInt(out, (uint64_t)(std::make_unsigned_t<U>)octal.value, 8, false);
         }
     };
 

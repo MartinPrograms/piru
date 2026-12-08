@@ -141,7 +141,7 @@ namespace piru::memory {
         uintptr_t ptPhysicalAddress = pd->entries[pdIndex] & PointerMask;
         PT* pt = reinterpret_cast<PT *>(reinterpret_cast<uint64_t>(ptPhysicalAddress) + offset);
         if (pt->entries[ptIndex] & static_cast<uint64_t>(Flags::Present)) {
-            LOG_ERROR("Virtual address {} is already mapped to physical address {} with flags {}", vaddr, pt->entries[ptIndex] & PointerMask, (Flags)(pt->entries[ptIndex] & FlagsMask));
+            LOG_ERROR("Virtual address {} is already mapped to physical address {} with flags {}", (void*)vaddr, (void*)(pt->entries[ptIndex] & PointerMask), fmt::flags((Flags)(pt->entries[ptIndex] & FlagsMask)));
             PANIC("Virtual address is already mapped");
         }
 

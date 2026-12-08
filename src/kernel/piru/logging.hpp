@@ -10,56 +10,69 @@
 #include "config.hpp"
 
 namespace piru::core {
-    threading::spinlock &GetLogLock();
+
+    namespace logging {
+        threading::spinlock &GetLogLock();
+
+        template<LogLevel level>
+        void LogPrefix(string_view location) {
+            string_view color = ANSI::Colors::Foreground::White;
+            string_view defaultColor = ANSI::Colors::Foreground::White;
+
+            string_view levelStr = "DEBUG";
+            switch (level) {
+                case LogLevel::DEBUG:
+                    color = ANSI::Colors::Foreground::Cyan;
+                    levelStr = "DEBUG";
+                    break;
+                case LogLevel::INFO:
+                    color = ANSI::Colors::Foreground::Green;
+                    levelStr = "INFO";
+                    break;
+                case LogLevel::WARNING:
+                    color = ANSI::Colors::Foreground::Yellow;
+                    levelStr = "WARNING";
+                    break;
+                case LogLevel::ERROR:
+                    color = ANSI::Colors::Foreground::Red;
+                    levelStr = "ERROR";
+                    break;
+                case LogLevel::FATAL:
+                    color = ANSI::Colors::Foreground::Magenta;
+                    levelStr = "FATAL";
+                    break;
+            }
+
+            stream::debug("[", 1);
+            stream::debug(color.Data(), color.Size());
+            stream::debug(levelStr.Data(), levelStr.Size());
+            stream::debug(defaultColor.Data(), defaultColor.Size());
+            stream::debug("] ", 2);
+
+            stream::debug("[", 1);
+            stream::debug(location.Data(), location.Size());
+            stream::debug("]: ", 3);
+        }
+
+        template<LogLevel level, typename... Args>
+        void LogImpl(string_view location, string_view fmt, Args&&... args) {
+            threading::spinlock::scoped_lock lock(GetLogLock(), true);
+
+            LogPrefix<level>(location);
+
+            fmt::format(stream::debug, fmt, std::forward<Args>(args)...);
+            stream::debug("\n\r", 2);
+        }
+    }
 
     template<LogLevel level, fixed_string Fmt, typename... Args>
     void LogFmt(string_view location, Args&&... args) {
-        static_assert(fmt::verifyFormatString(Fmt, std::forward<Args>(args)...), "Format string has placeholder/argument mismatch");
+        static_assert(fmt::verifyFormatString<Args...>(Fmt), "Format string has placeholder/argument mismatch");
 
         if constexpr ((int)level < (int)piru::config::ConsoleLogLevel)
             return;
 
-        threading::spinlock::scoped_lock lock(GetLogLock(), true);
-
-        string_view color = ANSI::Colors::Foreground::White;
-        string_view defaultColor = ANSI::Colors::Foreground::White;
-
-        string_view levelStr = "DEBUG";
-        switch (level) {
-            case LogLevel::DEBUG:
-                color = ANSI::Colors::Foreground::Cyan;
-                levelStr = "DEBUG";
-                break;
-            case LogLevel::INFO:
-                color = ANSI::Colors::Foreground::Green;
-                levelStr = "INFO";
-                break;
-            case LogLevel::WARNING:
-                color = ANSI::Colors::Foreground::Yellow;
-                levelStr = "WARNING";
-                break;
-            case LogLevel::ERROR:
-                color = ANSI::Colors::Foreground::Red;
-                levelStr = "ERROR";
-                break;
-            case LogLevel::FATAL:
-                color = ANSI::Colors::Foreground::Magenta;
-                levelStr = "FATAL";
-                break;
-        }
-
-        stream::debug("[", 1);
-        stream::debug(color.Data(), color.Size());
-        stream::debug(levelStr.Data(), levelStr.Size());
-        stream::debug(defaultColor.Data(), defaultColor.Size());
-        stream::debug("] ", 2);
-
-        stream::debug("[", 1);
-        stream::debug(location.Data(), location.Size());
-        stream::debug("]: ", 3);
-
-        fmt::format(stream::debug, Fmt, std::forward<Args>(args)...);
-        stream::debug("\n\r", 2);
+        logging::LogImpl<level>(location, Fmt, std::forward<Args>(args)...);
     }
 }
 
