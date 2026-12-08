@@ -193,8 +193,31 @@ namespace piru {
 
     public:
         template<typename... Args>
+        static constexpr bool verifyFormatString(string_view fmt, Args&&... args) {
+            size_t count = 0;
+
+            for (size_t i = 0; i < fmt.Size(); ++i) {
+                if (fmt.Data()[i] == '{') {
+                    if (i + 1 >= fmt.Size()) return false;
+                    if (fmt.Data()[i + 1] == '{') { ++i; continue; }
+                    if (fmt.Data()[i + 1] != '}') return false;
+                    ++count;
+                    ++i;
+                } else if (fmt.Data()[i] == '}') {
+                    if (i + 1 >= fmt.Size() || fmt.Data()[i + 1] != '}') return false;
+                    ++i;
+                }
+            }
+
+            return count == sizeof...(Args);
+        }
+
+        template<typename... Args>
         static void format(out_stream out, string_view fmt, Args&&... args) {
-            formatImpl(out, fmt, std::forward<Args>(args)...);
+            if (verifyFormatString(fmt, std::forward<Args>(args)...))
+                formatImpl(out, fmt, std::forward<Args>(args)...);
+            else
+                writeString(out, "<INVALID FORMAT SPECIFIER>");
         }
 
         // format specifiers

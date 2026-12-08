@@ -12,8 +12,10 @@
 namespace piru::core {
     threading::spinlock &GetLogLock();
 
-    template<LogLevel level, typename... Args>
-    void LogFmt(string_view location, string_view fmt, Args&&... args) {
+    template<LogLevel level, fixed_string Fmt, typename... Args>
+    void LogFmt(string_view location, Args&&... args) {
+        static_assert(fmt::verifyFormatString(Fmt, std::forward<Args>(args)...), "Format string has placeholder/argument mismatch");
+
         if constexpr ((int)level < (int)piru::config::ConsoleLogLevel)
             return;
 
@@ -56,13 +58,13 @@ namespace piru::core {
         stream::debug(location.Data(), location.Size());
         stream::debug("]: ", 4);
 
-        fmt::format(stream::debug, fmt, std::forward<Args>(args)...);
+        fmt::format(stream::debug, Fmt, std::forward<Args>(args)...);
         stream::debug("\n\r", 2);
     }
 }
 
 #define LOG_MESSAGE(level, location, message, ...) \
-    piru::core::LogFmt<level>(location, message __VA_OPT__(,) __VA_ARGS__)
+    piru::core::LogFmt<level, message>(location __VA_OPT__(,) __VA_ARGS__)
 
 #define STRINGIFY_HELPER(x) #x
 #define STRINGIFY(x) STRINGIFY_HELPER(x)

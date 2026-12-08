@@ -95,5 +95,18 @@ namespace piru {
             return npos;
         }
     };
+
+    template<size_t N>
+    struct fixed_string {
+        char data[N]{};
+
+        consteval fixed_string(const char (&s)[N]) {
+            for (size_t i = 0; i < N; ++i) data[i] = s[i];
+        }
+
+        constexpr operator piru::string_view() const {
+            return {data, N - 1};
+        }
+    };
 }
 #endif //PIRU_STRING_VIEW_HPP
