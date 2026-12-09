@@ -1,4 +1,5 @@
 /limine-config/boot/piru-kernel.elf
+/limine-config/boot/initramfs.tar
 /build/
 /bin/
 /src/kernel/piru/subsystems.hpp
