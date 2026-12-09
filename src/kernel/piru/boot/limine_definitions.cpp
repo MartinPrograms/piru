@@ -64,6 +64,14 @@ namespace piru::boot::limine {
         .response = nullptr
     };
 
+    REQUEST volatile limine_module_request module_request = {
+        .id = LIMINE_MODULE_REQUEST_ID,
+        .revision = 0,
+        .response = nullptr,
+        .internal_module_count = 0,
+        .internal_modules = 0
+    };
+
     __attribute__((used, section(".limine_requests_start")))
     volatile uint64_t requests_start_marker[] = LIMINE_REQUESTS_START_MARKER;
 

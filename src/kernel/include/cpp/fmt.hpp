@@ -392,7 +392,7 @@ namespace piru {
 
             for (size_t i = 0; i < quoted.value.Size(); i++) {
                 unsigned char c = quoted.value.Data()[i];
-                if (c >= 32 && c < 128 && c != '\\' && c != '\"')
+                if (c >= 32 && c < 127 && c != '\\' && c != '\"')
                     fmt::writeChar(out, c);
                 else if (c == '\0')
                     fmt::writeString(out, "\\0");

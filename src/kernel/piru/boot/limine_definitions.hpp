@@ -14,6 +14,7 @@ namespace piru::boot::limine {
     extern volatile limine_rsdp_request rsdp_request;
     extern volatile limine_mp_request mp_request;
     extern volatile limine_memmap_request memmap_request;
+    extern volatile limine_module_request module_request;
 }
 
 #endif //PIRU_LIMINE_DEFINITIONS_HPP

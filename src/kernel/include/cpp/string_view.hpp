@@ -76,6 +76,9 @@ namespace piru {
         }
 
         [[nodiscard]] constexpr size_t CountOf(const string_view& needle) const noexcept {
+            if (needle._size > _size)
+                return 0;
+
             size_t count = 0;
             for (size_t i = 0; i <= _size - needle._size; ++i) {
                 if (Substring(i, needle._size) == needle) {
@@ -86,6 +89,9 @@ namespace piru {
         }
 
         [[nodiscard]] constexpr size_t IndexOf(const string_view& needle) const noexcept {
+            if (needle._size > _size)
+                return 0;
+
             for (size_t i = 0; i <= _size - needle._size; ++i) {
                 if (Substring(i, needle._size) == needle) {
                     return i;
@@ -93,6 +99,37 @@ namespace piru {
             }
 
             return npos;
+        }
+
+        [[nodiscard]] constexpr size_t LastIndexOf(const string_view& needle) const noexcept {
+            if (needle._size > _size)
+                return 0;
+
+            for (int64_t i = _size - needle._size; i >= 0; i--) {
+                if (Substring(i, needle._size) == needle) {
+                    return i;
+                }
+            }
+
+            return npos;
+        }
+
+        [[nodiscard]] constexpr bool StartsWith(string_view needle) const noexcept {
+            if (needle._size > _size)
+                return false;
+            if (this->Substring(0, needle._size) != needle)
+                return false;
+            return true;
+        }
+
+        [[nodiscard]] constexpr bool EndsWith(string_view needle) const noexcept {
+            if (needle._size > _size)
+                return false;
+
+            if (this->Substring(_size - needle._size, needle._size) != needle)
+                return false;
+
+            return true;
         }
     };
 

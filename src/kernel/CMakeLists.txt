@@ -26,12 +26,13 @@ file(GLOB_RECURSE FLANTERM_SOURCES CONFIGURE_DEPENDS ${flanterm_SOURCE_DIR}/src/
 # The piru-kernel.api are all the definitions for everything outside of piru-kernel, like drivers
 add_library(piru-kernel.api INTERFACE)
 target_include_directories(piru-kernel.api INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include ${flanterm_SOURCE_DIR}/src)
+target_link_libraries(piru-kernel.api INTERFACE freestanding_meta)
 
 file(GLOB_RECURSE FLANTERM_SOURCES CONFIGURE_DEPENDS ${flanterm_SOURCE_DIR}/src/*.c)
 
 # .elf file
 add_executable(piru-kernel.elf ${SOURCES} ${HEADERS} ${FLANTERM_SOURCES})
-target_link_libraries(piru-kernel.elf PRIVATE piru-kernel.api freestanding_meta)
+target_link_libraries(piru-kernel.elf PRIVATE piru-kernel.api)
 
 include(Subsystems.cmake)
 include(Options.cmake)

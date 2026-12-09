@@ -60,11 +60,5 @@ set(CMAKE_C_IMPLICIT_LINK_DIRECTORIES "")
 
 add_subdirectory(src)
 
-add_custom_target(CopyKernel ALL
-        DEPENDS piru-kernel.elf
-        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:piru-kernel.elf> ${CMAKE_SOURCE_DIR}/limine-config/boot/piru-kernel.elf
-        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-)
-
 # Piru is the target project, it will contain the drivers and userspace programs too
-add_custom_target(piru ALL DEPENDS CopyKernel)
+add_custom_target(piru ALL DEPENDS CopyKernel CopyInitram)
