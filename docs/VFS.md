@@ -1,4 +1,4 @@
-piru VFS specification 0.0.2 (second draft)
+piru VFS specification 0.0.3 (third draft)
 
 ## Overview
 The piru VFS unifies multiple file systems under a single namespace. File systems are mounted under a named prefix. Each mount point can be accessed using `identifier:/path/to/file` where everything after the `:/` is the path on that file system.
@@ -185,6 +185,7 @@ Writing to a read only filesystem (like `system:/`) produces a FS_WRITE_PERMISSI
 - `FS_UNSUPPORTED` - 10, operation is unsupported by the underlying FS
 - `FS_INVALID_DESCRIPTOR` - 11, file descriptor is invalid
 - `FS_NOT_A_FILE` - 12, open called on a directory
+- `FS_END_OF_DIRECTORY` - 13, directory does not have `index` amount
 
 These errors are returned as the function return code. (or syscall)
 

@@ -3,7 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
-
+#include "hash.hpp"
 #include "math.hpp"
 
 namespace piru {
@@ -143,6 +143,18 @@ namespace piru {
 
         constexpr operator piru::string_view() const {
             return {data, N - 1};
+        }
+    };
+
+    template<>
+    struct hash_provider<string_view> {
+        size_t Hash(const string_view& str) const {
+            size_t hash = 2166136261u;
+            for (size_t i = 0; i < str.Size(); i++) {
+                hash ^= static_cast<size_t>(str.Data()[i]);
+                hash *= 16777619u;
+            }
+            return hash;
         }
     };
 }

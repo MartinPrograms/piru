@@ -83,12 +83,16 @@ namespace piru::subsystems {
 
         ustarfs (span<uint8_t> memory) : _memory(memory) { }
 
-        vfs::fs_result Open(piru::string_view path, uint32_t flags, vfs::fs_handle& out) override {
+        vfs::fs_result Open(string_view path, uint32_t flags, vfs::fs_handle& out) override {
             out = nullptr;
 
             if (auto found = find_entry(path)) {
-                out = (void*)found;
-                return vfs::fs_result::SUCCESS;
+                if (is_file(found)) {
+                    out = (void*)found;
+                    return vfs::fs_result::SUCCESS;
+                }
+
+                return vfs::fs_result::NOT_A_FILE;
             }
 
             return vfs::fs_result::MISSING_ENTRY;
@@ -124,8 +128,9 @@ namespace piru::subsystems {
             return vfs::fs_result::SUCCESS;
         }
 
-        vfs::fs_result Stat(piru::string_view path, vfs::entry_info &info_out) override {
+        vfs::fs_result Stat(string_view path, vfs::entry_info &info_out) override {
             if (path == "") {
+                memset(&info_out, 0, sizeof(vfs::entry_info));
                 info_out.mode.bits.group_r = 1;
                 info_out.mode.bits.user_r = 1;
                 info_out.mode.bits.other_r = 1;
@@ -137,7 +142,7 @@ namespace piru::subsystems {
             char scratch[256];
             if (auto found = find_entry(path)) {
                 string_view toCopy = get_name(found, scratch);
-                if (toCopy.LastIndexOf("/") != piru::string_view::npos)
+                if (toCopy.LastIndexOf("/") != string_view::npos)
                     toCopy = toCopy.Substring(toCopy.LastIndexOf("/") + 1);
 
                 memset(info_out.name, '\0', sizeof(info_out.name));
@@ -157,7 +162,19 @@ namespace piru::subsystems {
             return vfs::fs_result::MISSING_ENTRY;
         }
 
-        vfs::fs_result ReadDir(piru::string_view path, size_t index, vfs::entry_info &info_out) override {
+        vfs::fs_result ReadDir(string_view path, size_t index, vfs::entry_info &info_out) override {
+            if (path.Size() >= 256)
+                return vfs::fs_result::INVALID_PATH;
+
+            if (path != "") {
+                auto check = find_entry(path);
+                if (!check)
+                    return vfs::fs_result::MISSING_ENTRY;
+
+                if (is_file(check))
+                    return vfs::fs_result::NOT_A_DIRECTORY;
+            }
+
             char buff[256];
             memcpy(buff, path.Data(), path.Size());
             buff[path.Size()] = '/';
@@ -171,12 +188,11 @@ namespace piru::subsystems {
                 if (!valid_header(cur))
                     break;
 
-                auto fullpath = get_name(cur, scratch);
-                if (!root && fullpath.StartsWith(dirpath))
-                    continue;
+                if (!is_directory(cur) && !is_file(cur)) continue;
 
-                if (fullpath == dirpath)
-                    continue; // dont count yourself
+                auto fullpath = get_name(cur, scratch);
+                if (!root && !fullpath.StartsWith(dirpath))
+                    continue;
 
                 if (!root) {
                     auto halfpath = fullpath.Substring(dirpath.Size(), fullpath.Size() - dirpath.Size());
@@ -194,7 +210,7 @@ namespace piru::subsystems {
                 counter--;
             }
 
-            return vfs::fs_result::MISSING_ENTRY;
+            return vfs::fs_result::END_OF_DIRECTORY;
         }
 
         void Close(vfs::fs_handle h) override {
