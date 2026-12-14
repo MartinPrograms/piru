@@ -186,6 +186,7 @@ Writing to a read only filesystem (like `system:/`) produces a FS_WRITE_PERMISSI
 - `FS_INVALID_DESCRIPTOR` - 11, file descriptor is invalid
 - `FS_NOT_A_FILE` - 12, open called on a directory
 - `FS_END_OF_DIRECTORY` - 13, directory does not have `index` amount
+- `FS_CROSSES_MOUNT` - 14, a move operation crosses between 2 mounts (should just be a copy + delete)
 
 These errors are returned as the function return code. (or syscall)
 

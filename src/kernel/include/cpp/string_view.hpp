@@ -131,6 +131,15 @@ namespace piru {
 
             return true;
         }
+
+        [[nodiscard]] constexpr bool Any(bool(*predicate)(char c)) {
+            for (size_t i = 0; i < _size; i++) {
+                if (predicate(_data[i]))
+                    return true;
+            }
+
+            return false;
+        }
     };
 
     template<size_t N>
